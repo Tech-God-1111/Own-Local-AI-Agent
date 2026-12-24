@@ -1,44 +1,276 @@
-OWN-JARVIS — PROPRIETARY LICENSE AND COPYRIGHT NOTICE
-Copyright (c) 2026 Moses. All rights reserved.
+# OWN-JARVIS
+## PROPRIETARY SOFTWARE LICENSE AND COPYRIGHT NOTICE
 
-PROJECT
-OWN-JARVIS
+**Copyright © 2026 Moses. All rights reserved.**
 
-PROJECT CREATOR AND MAINTAINER
-Moses
+**Project Name:** OWN-JARVIS  
+**Project Creator and Maintainer:** Moses  
+**Project Type:** Personal Artificial Intelligence Assistant and Software Development Project  
+**Repository:** Tech-God-1111/Own-Local-AI-Agent  
+**License Classification:** Proprietary — All Rights Reserved  
+**Effective Year:** 2026
 
-AI DEVELOPMENT-ASSISTANCE ACKNOWLEDGMENT
-ChatGPT and OpenAI Codex were used as development-assistance tools for
-some coding, debugging, research, and documentation tasks. They are
-acknowledged as tools; no authorship, copyright ownership, or endorsement
-is attributed to OpenAI or its products by this notice.
+---
 
-SCOPE
-This notice applies only to original OWN-JARVIS material that Moses owns
-and is entitled to license, including independently created code,
-documentation, designs, and contributions.
+## 1. PROJECT OWNERSHIP AND IDENTIFICATION
 
-Unless Moses gives prior written permission, no licence or other
-permission is granted to copy, reproduce, modify, adapt, publish,
-distribute, sublicense, sell, commercially exploit, or create derivative
-works from the original OWN-JARVIS material covered by this notice.
+OWN-JARVIS is an independently developed software project created and maintained by Moses.
 
-All rights in that original material are reserved by its rights holder.
-This notice does not limit rights that cannot lawfully be restricted,
-including applicable statutory exceptions and limitations.
+The project represents ongoing development work involving software engineering, artificial intelligence integration, application architecture, automation, user-interface development, system interaction, documentation, and related technical components.
 
-THIRD-PARTY AND INHERITED MATERIAL
-This notice does not replace, override, or relicense any third-party or
-inherited material. In particular, material originating from MARK 58 —
-JARVIS and covered by the accompanying CC BY-NC 4.0 licence remains
-subject to that licence and its attribution requirements. Other
-third-party components, models, assets, and libraries remain subject to
-their respective licences and notices.
+The original contributions made by Moses to OWN-JARVIS are protected by applicable copyright and intellectual-property laws, subject to the ownership rights and licensing terms applicable to each individual component.
 
-The presence of this file does not claim that every file in this
-repository is owned by Moses. Where ownership or licensing differs, the
-applicable third-party or file-specific notice controls.
+This notice establishes the proprietary licensing position for original material that Moses owns and is legally entitled to license.
 
-For permissions concerning original OWN-JARVIS material covered by this
-notice, contact the project maintainer through the repository's
-GitHub contact channels.
+Nothing in this notice should be interpreted as claiming ownership of material belonging to another author, developer, organisation, project, or rights holder.
+
+## 2. COPYRIGHT OWNERSHIP
+
+Copyright in original OWN-JARVIS material covered by this notice belongs to its respective rights holder.
+
+For original material created and owned by Moses, copyright is retained by:
+
+**Moses — Project Creator and Maintainer of OWN-JARVIS.**
+
+Such original material may include, where independently created:
+
+- Source code and original software implementations.
+- Application architecture and original system designs.
+- Original modules, utilities, and internal components.
+- User-interface layouts, visual designs, and original styling.
+- Original documentation, descriptions, and technical explanations.
+- Project-specific configuration and integration logic.
+- Original automation workflows and implementation methods.
+- Original scripts and development utilities.
+- Project branding, names, and original visual assets, where applicable.
+
+Copyright ownership is determined by actual authorship, applicable law, and any relevant agreements or third-party rights.
+
+The inclusion of third-party code, libraries, models, assets, or documentation does not transfer ownership of those materials to Moses.
+
+## 3. PROPRIETARY LICENSE STATUS
+
+Original OWN-JARVIS material covered by this notice is distributed under a proprietary, all-rights-reserved licensing arrangement.
+
+Unless expressly authorised in writing by the relevant rights holder, no licence or permission is granted to use that material beyond rights that cannot lawfully be restricted.
+
+The availability of source code through a public GitHub repository does not, by itself, grant permission to reproduce, modify, redistribute, commercially exploit, or create derivative works from proprietary material.
+
+Viewing or accessing the repository should not be interpreted as an automatic grant of software-use or redistribution rights.
+
+## 4. RESTRICTIONS ON USE
+
+Without prior written permission from the relevant rights holder, users and other parties must not:
+
+1. Copy or reproduce proprietary OWN-JARVIS material.
+2. Redistribute, republish, mirror, or commercially distribute covered material.
+3. Modify, adapt, translate, or create derivative works from covered material.
+4. Sell, rent, sublicense, or commercially exploit covered material.
+5. Incorporate covered material into another software product or service.
+6. Present covered material as their own independently created work.
+7. Remove, conceal, or alter applicable copyright notices or proprietary licensing information.
+8. Repackage or publish substantial portions of covered material under another licence.
+9. Use proprietary material in a competing product or service without authorisation.
+10. Grant other parties permissions that the user does not possess.
+
+These restrictions apply only to material actually covered by this proprietary notice and do not override the rights granted under applicable third-party licences.
+
+## 5. SOURCE CODE AND REPOSITORY ACCESS
+
+The OWN-JARVIS GitHub repository may be publicly accessible for project visibility, development transparency, technical inspection, and demonstration purposes.
+
+However, public repository visibility must not be interpreted as:
+
+- An open-source licence grant.
+- Permission to redistribute the repository.
+- Permission to publish modified versions.
+- Permission to commercially exploit proprietary components.
+- Permission to remove or replace applicable copyright notices.
+- Permission to claim ownership of the project's original contributions.
+
+Any permitted use must remain within applicable legal rights and the terms of the relevant component licences.
+
+Where no applicable permission exists, prior written authorisation is required for uses restricted by this notice.
+
+## 6. THIRD-PARTY AND INHERITED MATERIAL
+
+OWN-JARVIS may contain or incorporate material originating from other developers, open-source projects, research projects, software frameworks, model providers, and independent contributors.
+
+Such material remains the property of its respective rights holders.
+
+In particular, inherited material originating from **MARK 58 — JARVIS**, associated with FatihMakes and covered by the Creative Commons Attribution-NonCommercial 4.0 International licence (CC BY-NC 4.0), remains subject to that original licence.
+
+The original licence text is preserved in:
+
+`LICENSES/MARK-58-CC-BY-NC-4.0.txt`
+
+Applicable attribution requirements and other licence conditions must continue to be respected.
+
+Other third-party components, including libraries, frameworks, machine-learning models, datasets, images, fonts, icons, and other assets, remain subject to their respective licences and notices.
+
+Nothing in this proprietary licence:
+
+- Revokes permissions granted by third-party licences.
+- Changes the ownership of inherited material.
+- Replaces an existing third-party licence.
+- Removes applicable attribution requirements.
+- Grants additional rights over third-party material.
+- Restricts rights that a third-party licence lawfully grants.
+
+Where a component has its own licence, that licence controls the use of that component.
+
+## 7. ORIGINAL CONTRIBUTIONS AND DEVELOPMENT HISTORY
+
+OWN-JARVIS is an evolving software project.
+
+Its development may involve original implementations, independently designed features, debugging, architectural improvements, interface changes, integrations, and ongoing technical experimentation.
+
+The project creator retains applicable rights over original contributions that they own, subject to the rights of other contributors and third-party material.
+
+The presence of a contribution in the repository does not automatically establish that every part of that contribution is exclusively owned by the project creator.
+
+Where contributions are made by other individuals, their ownership and licensing status must be determined separately.
+
+## 8. AI DEVELOPMENT-ASSISTANCE ACKNOWLEDGMENT
+
+AI-assisted development tools have been used during portions of the OWN-JARVIS development process.
+
+These tools include:
+
+- ChatGPT by OpenAI.
+- OpenAI Codex.
+
+They have been used for certain development-assistance activities, which may include:
+
+- Coding assistance.
+- Debugging and troubleshooting.
+- Technical research.
+- Code review and analysis.
+- Documentation assistance.
+- Software architecture discussions.
+- Development workflow support.
+
+These tools are acknowledged as development assistants.
+
+This acknowledgment does not designate OpenAI, ChatGPT, or Codex as the project creator, project maintainer, or automatic copyright owner of OWN-JARVIS.
+
+It also does not establish an endorsement, partnership, sponsorship, or official affiliation between OWN-JARVIS and OpenAI.
+
+The rights and licensing status of AI-assisted material remain subject to applicable law, relevant tool terms, third-party rights, and the circumstances of its creation.
+
+## 9. CONTRIBUTOR AND COLLABORATOR RIGHTS
+
+Any individual contributing to OWN-JARVIS must retain awareness of the ownership and licensing status of their own contributions and any third-party material they introduce.
+
+Unless a separate written agreement establishes otherwise, this notice should not be interpreted as automatically transferring another contributor's copyright to Moses.
+
+Contributors should ensure that submitted code, assets, documentation, and other material can lawfully be contributed under the applicable project arrangements.
+
+The project maintainer may request clarification regarding the origin or licensing of submitted material where necessary.
+
+## 10. PERMISSION AND AUTHORISATION
+
+Requests to use proprietary OWN-JARVIS material beyond the permissions available under applicable law should be submitted to the project maintainer.
+
+A request should clearly identify:
+
+- The material intended for use.
+- The proposed purpose.
+- Whether the use is personal, educational, research-related, or commercial.
+- Whether modification or redistribution is intended.
+- The intended distribution method and audience.
+
+Permission is valid only when expressly granted by the relevant rights holder or an authorised representative.
+
+Silence, repository visibility, an unanswered message, or the absence of a copyright warning must not be treated as permission.
+
+Any granted permission may be subject to specific conditions documented in writing.
+
+## 11. NO WARRANTY
+
+To the extent permitted by applicable law, original OWN-JARVIS material covered by this notice is provided without warranties or guarantees of any kind.
+
+No guarantee is made regarding:
+
+- Continuous availability.
+- Error-free operation.
+- Compatibility with every device or operating system.
+- Accuracy of generated information.
+- Suitability for a particular purpose.
+- Security under every possible environment.
+- Future maintenance or continued development.
+- Availability of technical support.
+
+Users are responsible for evaluating the software and determining whether it is suitable for their intended environment.
+
+Mandatory legal warranties and consumer protections, where applicable, are not excluded by this section.
+
+## 12. LIMITATION OF LIABILITY
+
+To the maximum extent permitted by applicable law, the project creator and maintainer shall not be liable for indirect, incidental, special, or consequential damages arising from the use or inability to use original OWN-JARVIS material.
+
+This section does not exclude liability that cannot lawfully be excluded or restricted under applicable law.
+
+Nothing in this notice should be interpreted as removing statutory rights available to users.
+
+## 13. TRADEMARKS AND PROJECT IDENTITY
+
+The name OWN-JARVIS and project-related branding may be used to identify the project.
+
+Their inclusion in this notice does not automatically establish registered trademark rights.
+
+No permission is granted to falsely represent another product, service, organisation, or modified project as an official OWN-JARVIS release or an officially authorised version.
+
+Any applicable third-party trademarks remain the property of their respective owners.
+
+## 14. RESERVATION OF RIGHTS
+
+All rights in original OWN-JARVIS material covered by this notice are expressly reserved by the relevant rights holder.
+
+No rights are granted by implication, estoppel, or otherwise, except where expressly provided by applicable law or a separate written permission.
+
+The project creator reserves the right to maintain, update, reorganise, discontinue, or independently develop the project and its original contributions.
+
+## 15. SEVERABILITY
+
+If any provision of this notice is determined to be invalid, unenforceable, or legally ineffective, the remaining provisions shall continue to apply to the extent permitted by applicable law.
+
+Any invalid provision should be interpreted or limited only to the extent necessary to make it legally enforceable, where permitted.
+
+## 16. GOVERNING LAW
+
+The interpretation and application of this notice are subject to applicable copyright and intellectual-property laws.
+
+Any determination of governing law, jurisdiction, or dispute resolution must be made in accordance with applicable legal requirements and any relevant agreements.
+
+Nothing in this notice is intended to remove rights or protections that cannot lawfully be waived.
+
+## 17. CONTACT AND COPYRIGHT CONCERNS
+
+For permissions, licensing clarification, attribution corrections, or copyright-related questions concerning original OWN-JARVIS material, contact the project maintainer through the repository's official GitHub communication channels.
+
+The maintainer welcomes reports concerning:
+
+- Missing attribution.
+- Incorrect copyright information.
+- Unclear third-party licensing.
+- Potentially incompatible licence terms.
+- Unauthorised use of covered original material.
+
+Reports will be reviewed where reasonably possible.
+
+---
+
+## FINAL COPYRIGHT DECLARATION
+
+**OWN-JARVIS is an independently developed software project created and maintained by Moses.**
+
+Original material owned by Moses and covered by this notice is proprietary and reserved under an all-rights-reserved licensing arrangement.
+
+Inherited and third-party material remains subject to its respective ownership, attribution requirements, and original licensing terms.
+
+The project acknowledges the use of ChatGPT and OpenAI Codex as development-assistance tools without assigning them project ownership or authorship through this notice.
+
+**Copyright © 2026 Moses. All rights reserved.**
+
+**OWN-JARVIS — Independent Development. Original Contributions. Proprietary Rights.**
