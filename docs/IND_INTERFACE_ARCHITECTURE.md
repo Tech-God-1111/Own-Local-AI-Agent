@@ -49,9 +49,19 @@ The Windows host remains the owner of the existing AI runtime. The first impleme
 
 Record the current architecture and security boundaries before modifying runtime behavior.
 
-### Phase 1 — Identity and data model
+### Phase 1 — Identity and data model (initial implementation committed)
 
-Design and implement a small persistence layer for profiles, password hashes, per-profile settings, sessions, and migration/versioning. Preserve the legacy pairing route during transition. Add unit tests for password verification, token expiry/revocation, profile isolation, and migration behavior.
+Implemented in `dashboard/identity.py` and exposed through profile API routes in `dashboard/server.py`:
+
+- SQLite-backed owner/user profiles with unique usernames and active/disabled status.
+- One-time first-run owner setup secret, stored locally outside source control.
+- PBKDF2-HMAC-SHA256 password hashes with random per-password salts.
+- Random bearer sessions with 12-hour expiry, hashed token storage, logout, owner revocation, and profile-disable revocation.
+- Owner-only profile creation/listing/disable controls.
+- IP-based login throttling and minimum 12-character passwords.
+- Unit tests in `tests/test_identity.py`.
+
+The existing pairing-key login remains available for the legacy dashboard during migration. The new identity endpoints are an identity foundation only: existing command, transcript, file, audio, and WebSocket flows are still shared and MUST NOT be treated as tenant-isolated until Phase 2 is complete. Per-profile settings and schema migration/versioning remain follow-up work.
 
 ### Phase 2 — Tenant-scoped dashboard backend
 
@@ -78,4 +88,4 @@ Test two or more simultaneous profiles in separate browser contexts and verify t
 
 ## Immediate next engineering task
 
-Implement the profile persistence/authentication layer and isolation tests first. Do not redesign the browser HUD or change command routing until the identity boundary is established and tested.
+Complete Phase 1 verification on a clean Windows checkout, then implement Phase 2 tenant-scoped command routing, transcript persistence, WebSocket delivery, audio queues, and file storage. Do not connect the new profile login to shared legacy command routes until those paths enforce profile ownership.
