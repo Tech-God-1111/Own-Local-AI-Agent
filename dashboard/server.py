@@ -22,6 +22,7 @@ from pathlib import Path
 
 from dashboard.identity import (IdentityStore, IdentityError, AuthenticationError,
                                 AuthorizationError, ValidationError)
+from dashboard.tenant import TenantStore
 
 _DEPS_OK = False
 try:
@@ -729,6 +730,8 @@ class DashboardServer:
         self._token_keys: dict[str, str]  = {}   # auth_token → session_key
         self._aes_cache:  dict[str, bytes]= {}   # session_key → AES bytes
         self._clients: set[WebSocket]     = set()
+        self._profile_clients: dict[str, set[WebSocket]] = {}
+        self._active_profile_id: str | None = None
         self._history: list[dict]         = []
         self._command_queue               = asyncio.Queue()
         self._wake_callback               = None
@@ -740,6 +743,7 @@ class DashboardServer:
         self._uploads_dir                 = UPLOADS_DIR
         self._identity = IdentityStore(BASE_DIR / "config" / "profiles.sqlite3",
                                        BASE_DIR / "config" / "profile_setup.key")
+        self._tenants = TenantStore(BASE_DIR / "config" / "profiles.sqlite3")
         if self._identity.needs_setup and self._identity.bootstrap_file.exists():
             print("[Dashboard] First-run owner setup key (keep private): "
                   + self._identity.bootstrap_file.read_text(encoding="utf-8").strip())
@@ -839,16 +843,26 @@ class DashboardServer:
     # ── broadcast ────────────────────────────────────────────────────────
 
     async def broadcast(self, msg: dict) -> None:
+        if self._active_profile_id:
+            targets = self._profile_clients.get(self._active_profile_id, set())
+            dead = set()
+            for ws in list(targets):
+                try:
+                    await ws.send_json(msg)
+                except Exception:
+                    dead.add(ws)
+            targets.difference_update(dead)
+            return
         self._history.append(msg)
         if len(self._history) > 300:
             self._history = self._history[-300:]
-        dead: set[WebSocket] = set()
+        dead = set()
         for ws in list(self._clients):
             try:
                 await ws.send_json(msg)
             except Exception:
                 dead.add(ws)
-        self._clients -= dead
+        self._clients.difference_update(dead)
 
     # ── FastAPI app ───────────────────────────────────────────────────────
 
@@ -860,6 +874,8 @@ class DashboardServer:
             which keeps the sweep free and needs no background timer."""
             if not tok:
                 return False
+            if self._identity.authenticate(tok):
+                return True
             issued = self._tokens.get(tok)
             if issued is None:
                 return False
@@ -1138,7 +1154,9 @@ class DashboardServer:
 
         @app.post("/api/command")
         async def command(req: Request):
-            if not _auth(req):
+            actor, profile_token = _profile_actor(req)
+            legacy = not actor and _auth(req)
+            if not actor and not legacy:
                 return JSONResponse({"error": "Unauthorized"}, status_code=401)
             body  = await req.json()
             token = req.headers.get("authorization", "").removeprefix("Bearer ").strip()
@@ -1149,11 +1167,19 @@ class DashboardServer:
                     return JSONResponse({"error": "Decryption failed"}, status_code=400)
             else:
                 text = (body.get("text") or "").strip()
+            audit = None
             if text:
-                await self._command_queue.put(text)
+                if actor:
+                    audit = self._tenants.record_question(actor, text)
+                    await self._command_queue.put({"text": text, "profile_id": actor["id"]})
+                    if audit["flagged"]:
+                        print(f"[JARVIS SECURITY REVIEW] profile={actor['username']} "
+                              f"event={audit['id']} rules={','.join(audit['rules'])}")
+                else:
+                    await self._command_queue.put(text)
                 if self._wake_callback:
                     self._wake_callback()
-            return JSONResponse({"ok": True})
+            return JSONResponse({"ok": True, "audit": audit})
 
         @app.post("/api/wake")
         async def wake_ep(req: Request):
