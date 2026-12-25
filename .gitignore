@@ -61,3 +61,9 @@ memory/*.log
 __pycache__/
 **/__pycache__/
 *.py[cod]
+
+# OWN-JARVIS profile identity database and first-run bootstrap secret
+config/profiles.sqlite3
+config/profiles.sqlite3-shm
+config/profiles.sqlite3-wal
+config/profile_setup.key
