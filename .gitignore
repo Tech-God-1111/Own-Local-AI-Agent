@@ -67,3 +67,8 @@ config/profiles.sqlite3
 config/profiles.sqlite3-shm
 config/profiles.sqlite3-wal
 config/profile_setup.key
+
+# JARVIS Android generated files
+/android-app/.gradle/
+/android-app/**/build/
+/android-app/local.properties
