@@ -89,3 +89,22 @@ Test two or more simultaneous profiles in separate browser contexts and verify t
 ## Immediate next engineering task
 
 Complete Phase 1 verification on a clean Windows checkout, then implement Phase 2 tenant-scoped command routing, transcript persistence, WebSocket delivery, audio queues, and file storage. Do not connect the new profile login to shared legacy command routes until those paths enforce profile ownership.
+
+
+## Phase 2 — Initial tenant isolation and admin audit (partial)
+
+Implemented:
+- Profile-scoped conversation persistence in `dashboard/tenant.py`.
+- Profile history endpoint: `GET /api/profile/history`.
+- Profile-scoped WebSocket endpoint: `/ws/profile?token=...`; legacy shared WebSocket rejects new profile tokens.
+- Profile-originated assistant log delivery is directed only to the active profile connection.
+- Owner-only audit endpoints: `GET /api/admin/audit`, optional `flagged_only=true`, and `POST /api/admin/audit/{event_id}/reviewed`.
+- User questions and assistant log events are retained in the tenant database for owner review.
+- Transparent heuristic review flags for selected credential theft, malware/persistence, unauthorized-access and data-exfiltration wording. Flags are review prompts, not proof of wrongdoing or automatic enforcement.
+- Automated tenant tests cover per-profile history, rule flags, benign questions and review marking.
+
+Important safety boundary:
+- The existing desktop app has one shared Gemini Live conversation. Feeding multiple users' prompts into that one live session would mix their private context. Profile command submission therefore returns HTTP 503 with an explicit "isolated AI sessions are not enabled yet" message; the profile WebSocket reports the same limitation. No profile prompt is passed into the shared legacy engine.
+- Phone microphone streaming and per-profile file upload/download are not yet enabled for profile sessions. The old pairing-key routes remain legacy and are not a substitute for the new multi-user isolation.
+- The active-profile broadcast context is a transitional adapter only. Full isolation requires a dedicated model/session context per profile (or a verified stateless request adapter), per-profile voice queues, and per-profile file storage before profile chat can be enabled.
+- Admin audit records contain user questions and assistant log text. This is privileged monitoring: make this visible in the login/privacy notice before opening accounts to other people, restrict owner credentials, and retain logs only as long as needed.
