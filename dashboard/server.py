@@ -919,7 +919,7 @@ class DashboardServer:
             for item in history:
                 role = "JARVIS" if item["role"] in ("assistant", "model") else "USER"
                 transcript.append(f"{role}: {item['content']}")
-            prompt = "\\n\\n".join(transcript)
+            prompt = "\n\n".join(transcript)
             system = (
                 "You are JARVIS, a helpful personal AI assistant speaking to the "
                 "currently authenticated mobile profile. Treat this as a private "
