@@ -1064,7 +1064,12 @@ class DashboardServer:
                         text = self._decrypt(token.strip(), enc) if enc else (data.get("text") or "").strip()
                         if text:
                             audit = self._tenants.record_question(actor, text)
-                            await self._command_queue.put({"text": text, "profile_id": profile_id})
+                            # Never send a profile prompt to the shared legacy
+                            # Live session until per-profile model sessions exist.
+                            await websocket.send_json({
+                                "type": "error", "code": "PROFILE_ENGINE_NOT_READY",
+                                "text": "Private history is stored; isolated AI execution is not enabled yet."
+                            })
                             if audit["flagged"]:
                                 print(f"[JARVIS SECURITY REVIEW] profile={actor['username']} "
                                       f"event={audit['id']} rules={','.join(audit['rules'])}")
@@ -1239,7 +1244,12 @@ class DashboardServer:
             if text:
                 if actor:
                     audit = self._tenants.record_question(actor, text)
-                    await self._command_queue.put({"text": text, "profile_id": actor["id"]})
+                    # Do not feed profile prompts into the legacy single Gemini
+                    # Live session: that would mix users' model context.
+                    return JSONResponse({
+                        "ok": False, "audit": audit,
+                        "error": "Profile history and audit are enabled; isolated AI sessions are not enabled yet."
+                    }, status_code=503)
                     if audit["flagged"]:
                         print(f"[JARVIS SECURITY REVIEW] profile={actor['username']} "
                               f"event={audit['id']} rules={','.join(audit['rules'])}")
