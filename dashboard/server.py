@@ -877,7 +877,7 @@ class DashboardServer:
             """The client address a throttle counts against."""
             return (getattr(getattr(req, "client", None), "host", "") or "unknown")
 
-                # ── Independent profile identity API ───────────────────────────────
+        # ── Independent profile identity API ───────────────────────────────
         def _profile_actor(req: Request):
             header = req.headers.get("authorization", "")
             token = header.removeprefix("Bearer ").strip()
@@ -993,7 +993,7 @@ class DashboardServer:
             except ValidationError as exc:
                 return JSONResponse({"error": str(exc)}, status_code=404)
 
-                @app.get("/login", response_class=HTMLResponse)
+        @app.get("/login", response_class=HTMLResponse)
         async def login_page():
             return HTMLResponse(self._login_html)
 
