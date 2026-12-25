@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from dashboard.identity import (
@@ -41,6 +42,12 @@ class IdentityStoreTests(unittest.TestCase):
         self.assertTrue(self.store.logout(token))
         self.assertIsNone(self.store.authenticate(token))
         self.assertFalse(self.store.logout(token))
+
+    def test_expired_session_is_rejected(self):
+        self.make_owner()
+        with patch("dashboard.identity._SESSION_TTL", -1):
+            token, _ = self.store.login("owner01", "correct horse battery staple")
+        self.assertIsNone(self.store.authenticate(token))
 
     def test_wrong_password_is_rejected(self):
         self.make_owner()
