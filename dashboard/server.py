@@ -903,6 +903,55 @@ class DashboardServer:
             token = header.removeprefix("Bearer ").strip()
             return self._identity.authenticate(token), token
 
+        async def _profile_chat_reply(actor: dict, user_text: str):
+            """Generate a reply using only this profile's persisted conversation."""
+            from core import gemini
+
+            audit = self._tenants.record_question(actor, user_text)
+            if audit.get("flagged"):
+                print(f"[JARVIS SECURITY REVIEW] profile={actor['username']} "
+                      f"event={audit['id']} rules={','.join(audit['rules'])}")
+
+            # TenantStore filters by profile_id in SQL. Never read the desktop
+            # conversation, another profile, or any global session history.
+            history = self._tenants.history(actor["id"], limit=30)
+            transcript = []
+            for item in history:
+                role = "JARVIS" if item["role"] in ("assistant", "model") else "USER"
+                transcript.append(f"{role}: {item['content']}")
+            prompt = "\\n\\n".join(transcript)
+            system = (
+                "You are JARVIS, a helpful personal AI assistant speaking to the "
+                "currently authenticated mobile profile. Treat this as a private "
+                "conversation. Do not claim access to desktop controls, files, "
+                "microphone, or device actions. Be accurate, clear, and concise. "
+                "The conversation transcript belongs only to this profile."
+            )
+            try:
+                answer = await asyncio.to_thread(
+                    gemini.text,
+                    prompt,
+                    tier=gemini.SMART,
+                    config={"system_instruction": system},
+                    timeout_ms=60000,
+                    default="",
+                )
+            except Exception as exc:
+                print(f"[JARVIS mobile AI] generation failed: {type(exc).__name__}: {str(exc)[:180]}")
+                answer = ""
+            if not answer:
+                self._tenants.record_event(
+                    actor["id"], "mobile_ai_error",
+                    {"message": "No model returned a response"}, severity="warning"
+                )
+                return JSONResponse({
+                    "ok": False,
+                    "audit": audit,
+                    "error": "JARVIS could not get an AI response. Check the Gemini API key or model quota and try again."
+                }, status_code=503)
+            self._tenants.record_message(actor["id"], "assistant", answer)
+            return JSONResponse({"ok": True, "response": answer, "audit": audit})
+
         @app.get("/api/profiles/setup-status")
         async def profile_setup_status():
             return JSONResponse({"needs_setup": self._identity.needs_setup})
@@ -1019,6 +1068,22 @@ class DashboardServer:
             if not actor:
                 return JSONResponse({"error": "Unauthorized"}, status_code=401)
             return JSONResponse({"messages": self._tenants.history(actor["id"], limit)})
+
+        @app.post("/api/profile/chat")
+        async def profile_chat(req: Request):
+            actor, _ = _profile_actor(req)
+            if not actor:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            try:
+                body = await req.json()
+            except Exception:
+                return JSONResponse({"ok": False, "error": "Invalid JSON body"}, status_code=400)
+            user_text = str(body.get("text", "")).strip() if isinstance(body, dict) else ""
+            if not user_text:
+                return JSONResponse({"ok": False, "error": "Message cannot be empty"}, status_code=400)
+            if len(user_text) > 12000:
+                return JSONResponse({"ok": False, "error": "Message is too long (maximum 12000 characters)"}, status_code=413)
+            return await _profile_chat_reply(actor, user_text)
 
         @app.get("/api/admin/audit")
         async def admin_audit(req: Request, limit: int = 200, flagged_only: bool = False):
@@ -1243,18 +1308,12 @@ class DashboardServer:
             audit = None
             if text:
                 if actor:
-                    audit = self._tenants.record_question(actor, text)
-                    # Do not feed profile prompts into the legacy single Gemini
-                    # Live session: that would mix users' model context.
-                    return JSONResponse({
-                        "ok": False, "audit": audit,
-                        "error": "Profile history and audit are enabled; isolated AI sessions are not enabled yet."
-                    }, status_code=503)
-                    if audit["flagged"]:
-                        print(f"[JARVIS SECURITY REVIEW] profile={actor['username']} "
-                              f"event={audit['id']} rules={','.join(audit['rules'])}")
-                else:
-                    await self._command_queue.put(text)
+                    if len(text) > 12000:
+                        return JSONResponse({"ok": False, "error": "Message is too long (maximum 12000 characters)"}, status_code=413)
+                    # Profile traffic is answered in its own persisted context;
+                    # it must never enter the legacy desktop command queue.
+                    return await _profile_chat_reply(actor, text)
+                await self._command_queue.put(text)
                 if self._wake_callback:
                     self._wake_callback()
             return JSONResponse({"ok": True, "audit": audit})
