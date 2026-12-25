@@ -1376,8 +1376,11 @@ class DashboardServer:
 
         @app.get("/uploads/{filename}")
         async def download_file(filename: str, token: str = ""):
-            # Auth via query param — browser <a download> can't send custom headers
+            # Legacy shared-file endpoint must never accept profile tokens.
             tok = token.strip()
+            if self._identity.authenticate(tok):
+                return JSONResponse({"error": "Profile file storage is not enabled yet"},
+                                    status_code=403)
             if not _valid(tok):
                 return JSONResponse({"error": "Unauthorized"}, status_code=401)
             safe = re.sub(r'[/\\]', '', filename)
