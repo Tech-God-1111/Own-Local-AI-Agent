@@ -1,4 +1,4 @@
-name: Identity tests
+name: Identity and tenant-isolation tests
 
 on:
   push:
@@ -18,5 +18,5 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run identity unit tests
+      - name: Run identity and tenant-isolation unit tests
         run: python -m unittest discover -s tests -v
