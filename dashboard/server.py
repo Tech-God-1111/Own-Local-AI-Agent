@@ -1009,6 +1009,70 @@ class DashboardServer:
             except ValidationError as exc:
                 return JSONResponse({"error": str(exc)}, status_code=404)
 
+        @app.get("/api/profile/history")
+        async def profile_history(req: Request, limit: int = 100):
+            actor, _ = _profile_actor(req)
+            if not actor:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            return JSONResponse({"messages": self._tenants.history(actor["id"], limit)})
+
+        @app.get("/api/admin/audit")
+        async def admin_audit(req: Request, limit: int = 200, flagged_only: bool = False):
+            actor, _ = _profile_actor(req)
+            if not actor:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            if actor.get("role") != "owner":
+                return JSONResponse({"error": "Admin access required"}, status_code=403)
+            return JSONResponse({"events": self._tenants.admin_events(limit, flagged_only)})
+
+        @app.post("/api/admin/audit/{event_id}/reviewed")
+        async def admin_mark_reviewed(event_id: str, req: Request):
+            actor, _ = _profile_actor(req)
+            if not actor:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            if actor.get("role") != "owner":
+                return JSONResponse({"error": "Admin access required"}, status_code=403)
+            ok = self._tenants.mark_reviewed(event_id)
+            return JSONResponse({"ok": ok}, status_code=200 if ok else 404)
+
+        @app.websocket("/ws/profile")
+        async def profile_ws(websocket: WebSocket, token: str = ""):
+            actor = self._identity.authenticate(token.strip())
+            if not actor:
+                await websocket.close(code=4001)
+                return
+            profile_id = actor["id"]
+            await websocket.accept()
+            clients = self._profile_clients.setdefault(profile_id, set())
+            clients.add(websocket)
+            for entry in self._tenants.history(profile_id, 50):
+                try:
+                    await websocket.send_json({
+                        "type": "log", "role": entry["role"],
+                        "text": entry["content"], "timestamp": entry["created_at"]})
+                except Exception:
+                    break
+            try:
+                while True:
+                    data = await websocket.receive_json()
+                    if data.get("type") == "command":
+                        enc = data.get("enc", "")
+                        text = self._decrypt(token.strip(), enc) if enc else (data.get("text") or "").strip()
+                        if text:
+                            audit = self._tenants.record_question(actor, text)
+                            await self._command_queue.put({"text": text, "profile_id": profile_id})
+                            if audit["flagged"]:
+                                print(f"[JARVIS SECURITY REVIEW] profile={actor['username']} "
+                                      f"event={audit['id']} rules={','.join(audit['rules'])}")
+                            if self._wake_callback:
+                                self._wake_callback()
+            except WebSocketDisconnect:
+                pass
+            finally:
+                clients.discard(websocket)
+                if not clients:
+                    self._profile_clients.pop(profile_id, None)
+
         @app.get("/login", response_class=HTMLResponse)
         async def login_page():
             return HTMLResponse(self._login_html)
