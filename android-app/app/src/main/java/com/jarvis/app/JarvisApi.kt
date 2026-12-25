@@ -42,10 +42,14 @@ class JarvisApi(
             override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) =
                 system.checkClientTrusted(chain, authType)
             override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
-                try {
+                if (!expectedFingerprint.isNullOrBlank()) {
+                    if (chain.isEmpty()) throw CertificateException("Server supplied no certificate")
+                    chain[0].checkValidity()
+                    if (!pinMatches(chain[0])) {
+                        throw CertificateException("Server certificate fingerprint does not match the trusted fingerprint")
+                    }
+                } else {
                     system.checkServerTrusted(chain, authType)
-                } catch (e: CertificateException) {
-                    if (chain.isEmpty() || !pinMatches(chain[0])) throw e
                 }
             }
         }
