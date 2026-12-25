@@ -5,6 +5,7 @@ import java.net.URL
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
+import java.net.HttpURLConnection
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
@@ -19,8 +20,11 @@ class JarvisApi(
 
     private fun normalizedUrl(): String {
         val value = baseUrl.trim().trimEnd('/')
-        require(value.startsWith("https://", true)) {
-            "JARVIS requires HTTPS. Use the secure server URL (normally port 8001)."
+        require(value.startsWith("https://", true) || value.startsWith("http://", true)) {
+            "Enter a valid JARVIS URL beginning with https:// or http://."
+        }
+        require(!value.startsWith("http://", true) || expectedFingerprint.isNullOrBlank()) {
+            "Certificate fingerprints can only be used with HTTPS."
         }
         return value
     }
@@ -61,11 +65,11 @@ class JarvisApi(
     fun request(path: String, method: String = "GET", body: JSONObject? = null,
                 token: String? = null): Result {
         val url = URL(normalizedUrl() + path)
-        val connection = (url.openConnection() as HttpsURLConnection).apply {
+        val connection = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 12000
             readTimeout = 70000
             requestMethod = method
-            sslSocketFactory = pinnedSocketFactory()
+            if (this is HttpsURLConnection) sslSocketFactory = pinnedSocketFactory()
             setRequestProperty("Accept", "application/json")
             if (token != null) setRequestProperty("Authorization", "Bearer $token")
             if (body != null) {
