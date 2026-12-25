@@ -125,13 +125,13 @@ class IdentityStore:
 
     @property
     def needs_setup(self) -> bool:
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             return db.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] == 0
 
     def setup_owner(self, setup_key: str, username: str, password: str,
                     display_name: str = "") -> dict[str, Any]:
         self._validate_profile(username, password, display_name)
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             row = db.execute(
                 "SELECT value FROM identity_meta WHERE key='bootstrap_hash'"
             ).fetchone()
@@ -177,11 +177,11 @@ class IdentityStore:
         if actor.get("role") != "owner":
             raise AuthorizationError("Only the owner can create profiles")
         self._validate_profile(username, password, display_name)
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             return self._insert_profile(db, username, password, display_name, "user")
 
     def login(self, username: str, password: str) -> tuple[str, dict[str, Any]]:
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             row = db.execute(
                 "SELECT * FROM profiles WHERE username=? COLLATE NOCASE AND active=1",
                 (username.strip(),),
@@ -210,7 +210,7 @@ class IdentityStore:
             return None
         digest = hashlib.sha256(token.encode()).hexdigest()
         now = time.time()
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             row = db.execute(
                 """SELECT p.id,p.username,p.display_name,p.role
                    FROM sessions s JOIN profiles p ON p.id=s.profile_id
@@ -222,7 +222,7 @@ class IdentityStore:
 
     def logout(self, token: str) -> bool:
         digest = hashlib.sha256(token.encode()).hexdigest()
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             cur = db.execute(
                 "UPDATE sessions SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL",
                 (time.time(), digest),
@@ -232,7 +232,7 @@ class IdentityStore:
     def revoke_profile_sessions(self, actor: dict[str, Any], profile_id: str) -> int:
         if actor.get("role") != "owner":
             raise AuthorizationError("Only the owner can revoke another profile's sessions")
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             cur = db.execute(
                 "UPDATE sessions SET revoked_at=? WHERE profile_id=? AND revoked_at IS NULL",
                 (time.time(), profile_id),
@@ -242,7 +242,7 @@ class IdentityStore:
     def list_profiles(self, actor: dict[str, Any]) -> list[dict[str, Any]]:
         if actor.get("role") != "owner":
             raise AuthorizationError("Only the owner can list profiles")
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             rows = db.execute(
                 "SELECT id,username,display_name,role,active,created_at FROM profiles ORDER BY created_at"
             ).fetchall()
@@ -252,7 +252,7 @@ class IdentityStore:
                            active: bool) -> None:
         if actor.get("role") != "owner":
             raise AuthorizationError("Only the owner can manage profiles")
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             cur = db.execute("UPDATE profiles SET active=? WHERE id=? AND role!='owner'",
                              (1 if active else 0, profile_id))
             if cur.rowcount == 0:
