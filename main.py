@@ -2595,9 +2595,15 @@ class JarvisLive:
     async def _process_dashboard_commands(self) -> None:
         while True:
             try:
-                text = await asyncio.wait_for(
+                item = await asyncio.wait_for(
                     self._dashboard._command_queue.get(), timeout=0.5
                 )
+                if isinstance(item, dict):
+                    text = str(item.get("text", "")).strip()
+                    self._dashboard._active_profile_id = item.get("profile_id")
+                else:
+                    text = item
+                    self._dashboard._active_profile_id = None
                 if not text:
                     continue
                 # Locked (core/inputlock, Face Lock): a command from the web
