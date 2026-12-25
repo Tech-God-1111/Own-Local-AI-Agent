@@ -13,6 +13,7 @@ import secrets
 import sqlite3
 import time
 from pathlib import Path
+from contextlib import contextmanager
 from typing import Any
 
 _PASSWORD_ROUNDS = 600_000
@@ -45,6 +46,19 @@ def _connect(path: Path) -> sqlite3.Connection:
     return conn
 
 
+@contextmanager
+def _database(path: Path):
+    conn = _connect(path)
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def _password_hash(password: str, salt: bytes | None = None) -> tuple[bytes, bytes]:
     salt = salt or secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, _PASSWORD_ROUNDS)
@@ -60,7 +74,7 @@ class IdentityStore:
         self._initialize()
 
     def _initialize(self) -> None:
-        with _connect(self.database) as db:
+        with _database(self.database) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS profiles (
                     id TEXT PRIMARY KEY,
