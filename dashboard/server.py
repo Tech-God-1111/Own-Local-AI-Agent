@@ -906,12 +906,19 @@ class DashboardServer:
 
         @app.post("/api/profiles/login")
         async def profile_login(req: Request):
+            who = _who(req)
+            wait = self._throttle.blocked_for(who)
+            if wait > 0:
+                return JSONResponse({"ok": False, "error": "Too many attempts; retry later"},
+                                     status_code=429)
             try:
                 body = await req.json()
                 token, profile = self._identity.login(
                     str(body.get("username", "")), str(body.get("password", "")))
+                self._throttle.clear(who)
                 return JSONResponse({"ok": True, "token": token, "profile": profile})
             except AuthenticationError:
+                self._throttle.record_failure(who)
                 return JSONResponse({"ok": False, "error": "Invalid username or password"},
                                      status_code=401)
             except Exception:
@@ -960,6 +967,17 @@ class DashboardServer:
                 return JSONResponse({"error": str(exc)}, status_code=400)
             except Exception:
                 return JSONResponse({"error": "Username may already exist"}, status_code=409)
+
+        @app.post("/api/profiles/{profile_id}/revoke-sessions")
+        async def profile_revoke_sessions(profile_id: str, req: Request):
+            actor, _ = _profile_actor(req)
+            if not actor:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            try:
+                count = self._identity.revoke_profile_sessions(actor, profile_id)
+                return JSONResponse({"ok": True, "revoked": count})
+            except AuthorizationError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=403)
 
         @app.patch("/api/profiles/{profile_id}/active")
         async def profile_set_active(profile_id: str, req: Request):
