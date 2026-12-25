@@ -1,0 +1,22 @@
+name: Identity tests
+
+on:
+  push:
+    branches:
+      - ind-interface
+  pull_request:
+    branches:
+      - ind-interface
+
+jobs:
+  identity-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run identity unit tests
+        run: python -m unittest discover -s tests -v
