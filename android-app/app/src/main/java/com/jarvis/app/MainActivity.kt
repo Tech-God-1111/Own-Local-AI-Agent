@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.*
+import android.app.AlertDialog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
@@ -86,32 +87,44 @@ class MainActivity : Activity() {
         root.addView(actionButton("CONNECT SECURELY") {
             val address = url.text.toString().trim().trimEnd('/')
             val pin = fingerprint.text.toString().trim()
-            if (!address.startsWith("https://", true)) {
-                status.text = "HTTPS is required. Use your JARVIS secure URL, normally port 8001."
+            val https = address.startsWith("https://", true)
+            val http = address.startsWith("http://", true)
+            if (!https && !http) {
+                status.text = "Enter the server URL including https:// or http://."
                 return@actionButton
             }
-            if (pin.isNotEmpty() && pin.filter { it.isLetterOrDigit() }.length != 64) {
-                status.text = "Fingerprint must contain 64 hexadecimal characters."
+            if (pin.isNotEmpty() && (!https || pin.filter { it.isLetterOrDigit() }.length != 64)) {
+                status.text = "A certificate fingerprint requires HTTPS and exactly 64 hexadecimal characters."
                 return@actionButton
             }
-            status.text = "Connecting securely…"
-            worker.execute {
-                try {
-                    val candidate = JarvisApi(address, pin.ifBlank { null })
-                    val result = candidate.request("/api/profiles/setup-status")
-                    if (result.status !in 200..299 || !result.json.has("needs_setup")) {
-                        throw IllegalStateException(result.json.optString("error", "This is not a compatible JARVIS server."))
-                    }
-                    store.saveConnection(address, pin.ifBlank { null })
-                    api = candidate
-                    needsSetup = result.json.optBoolean("needs_setup", false)
-                    runOnUiThread { showAuth() }
-                } catch (e: Exception) {
-                    runOnUiThread {
-                        status.text = "Connection failed: ${e.message ?: e.javaClass.simpleName}\nCheck the URL, server availability, and certificate fingerprint."
+            val connect = {
+                status.text = if (https) "Connecting with HTTPS…" else "Connecting over unencrypted local HTTP…"
+                worker.execute {
+                    try {
+                        val candidate = JarvisApi(address, pin.ifBlank { null })
+                        val result = candidate.request("/api/profiles/setup-status")
+                        if (result.status !in 200..299 || !result.json.has("needs_setup")) {
+                            throw IllegalStateException(result.json.optString("error", "This is not a compatible JARVIS server."))
+                        }
+                        store.saveConnection(address, pin.ifBlank { null })
+                        api = candidate
+                        needsSetup = result.json.optBoolean("needs_setup", false)
+                        runOnUiThread { showAuth() }
+                    } catch (e: Exception) {
+                        runOnUiThread {
+                            status.text = "Connection failed: ${e.message ?: e.javaClass.simpleName}\nCheck the URL, server availability, and certificate fingerprint."
+                        }
                     }
                 }
             }
+            if (http) {
+                AlertDialog.Builder(this)
+                    .setTitle("Unencrypted HTTP connection")
+                    .setMessage("Your JARVIS server is using HTTP. Passwords, setup keys, chat messages and session tokens will travel without transport encryption and may be visible to other devices on the network. Continue only on a trusted private LAN. For safer access, enable dashboard_https and use HTTPS.")
+                    .setNegativeButton("CANCEL", null)
+                    .setPositiveButton("CONTINUE ON LOCAL LAN") { _, _ -> connect() }
+                    .show()
+            } else connect()
         })
     }
 
