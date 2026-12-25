@@ -844,6 +844,10 @@ class DashboardServer:
 
     async def broadcast(self, msg: dict) -> None:
         if self._active_profile_id:
+            if msg.get("type") == "log" and msg.get("text"):
+                self._tenants.record_message(self._active_profile_id, "assistant", str(msg["text"]))
+                self._tenants.record_event(self._active_profile_id, "assistant_log",
+                                           {"text": str(msg["text"])[:12000]})
             targets = self._profile_clients.get(self._active_profile_id, set())
             dead = set()
             for ws in list(targets):
@@ -1258,6 +1262,9 @@ class DashboardServer:
         @app.websocket("/ws/phone-audio")
         async def phone_audio_ws(websocket: WebSocket, token: str = ""):
             tok = token.strip()
+            if self._identity.authenticate(tok):
+                await websocket.close(code=4003)
+                return
             if not _valid(tok):
                 await websocket.close(code=4001)
                 return
@@ -1372,6 +1379,9 @@ class DashboardServer:
         @app.websocket("/ws")
         async def ws_ep(websocket: WebSocket, token: str = ""):
             tok = token.strip()
+            if self._identity.authenticate(tok):
+                await websocket.close(code=4003)
+                return
             if not _valid(tok):
                 await websocket.close(code=4001)
                 return
