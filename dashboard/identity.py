@@ -104,11 +104,13 @@ class IdentityStore:
                 row = db.execute(
                     "SELECT value FROM identity_meta WHERE key='bootstrap_hash'"
                 ).fetchone()
-                if row is None:
+                if row is None or not self.bootstrap_file.exists():
+                    # Recover safely if the unconsumed setup secret was deleted.
                     setup_key = secrets.token_urlsafe(24)
                     digest = hashlib.sha256(setup_key.encode()).hexdigest()
                     db.execute(
-                        "INSERT INTO identity_meta(key,value) VALUES('bootstrap_hash',?)",
+                        """INSERT INTO identity_meta(key,value) VALUES('bootstrap_hash',?)
+                           ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
                         (digest,),
                     )
                     self.bootstrap_file.parent.mkdir(parents=True, exist_ok=True)
@@ -117,6 +119,9 @@ class IdentityStore:
                         os.chmod(self.bootstrap_file, 0o600)
                     except OSError:
                         pass
+            else:
+                # A crash after setup may leave the one-time file behind.
+                self.bootstrap_file.unlink(missing_ok=True)
 
     @property
     def needs_setup(self) -> bool:
