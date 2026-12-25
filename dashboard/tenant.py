@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 import time
+from contextlib import contextmanager
 import uuid
 from pathlib import Path
 
@@ -34,11 +35,25 @@ class TenantStore:
             );
             CREATE INDEX IF NOT EXISTS idx_audit_time ON audit_events(created_at);
             """)
+    @contextmanager
     def _db(self):
         db=sqlite3.connect(str(self.path), timeout=10)
         db.row_factory=sqlite3.Row
         db.execute("PRAGMA journal_mode=WAL")
-        return db
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+    def record_event(self, profile_id: str, event_type: str, detail: dict,
+                     severity: str = "info", rule: str | None = None) -> None:
+        with self._db() as db:
+            db.execute("INSERT INTO audit_events VALUES(?,?,?,?,?,?,0,?)",
+                       (uuid.uuid4().hex,profile_id,event_type,
+                        json.dumps(detail,ensure_ascii=False),severity,rule,time.time()))
     def record_question(self, profile: dict, text: str) -> dict:
         now=time.time(); event_id=uuid.uuid4().hex
         matches=[name for name,rx in _RULES if rx.search(text)]
