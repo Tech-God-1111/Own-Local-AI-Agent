@@ -20,6 +20,9 @@ import threading
 import time
 from pathlib import Path
 
+from dashboard.identity import (IdentityStore, IdentityError, AuthenticationError,
+                                AuthorizationError, ValidationError)
+
 _DEPS_OK = False
 try:
     from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
@@ -735,6 +738,11 @@ class DashboardServer:
         self._device_sessions: dict[str, dict] = {}  # device_token → {session_key}
         self._phone_audio_queue: asyncio.Queue    = asyncio.Queue(maxsize=200)
         self._uploads_dir                 = UPLOADS_DIR
+        self._identity = IdentityStore(BASE_DIR / "config" / "profiles.sqlite3",
+                                       BASE_DIR / "config" / "profile_setup.key")
+        if self._identity.needs_setup and self._identity.bootstrap_file.exists():
+            print("[Dashboard] First-run owner setup key (keep private): "
+                  + self._identity.bootstrap_file.read_text(encoding="utf-8").strip())
         # Set by serve() when the port could not be taken, so the UI can say
         # why the QR code leads nowhere instead of showing it regardless.
         self._bind_error: str = ""
@@ -869,7 +877,105 @@ class DashboardServer:
             """The client address a throttle counts against."""
             return (getattr(getattr(req, "client", None), "host", "") or "unknown")
 
-        @app.get("/login", response_class=HTMLResponse)
+                # ── Independent profile identity API ───────────────────────────────
+        def _profile_actor(req: Request):
+            header = req.headers.get("authorization", "")
+            token = header.removeprefix("Bearer ").strip()
+            return self._identity.authenticate(token), token
+
+        @app.get("/api/profiles/setup-status")
+        async def profile_setup_status():
+            return JSONResponse({"needs_setup": self._identity.needs_setup})
+
+        @app.post("/api/profiles/setup")
+        async def profile_setup(req: Request):
+            try:
+                body = await req.json()
+                profile = self._identity.setup_owner(
+                    str(body.get("setup_key", "")), str(body.get("username", "")),
+                    str(body.get("password", "")), str(body.get("display_name", "")))
+                token, _ = self._identity.login(
+                    str(body.get("username", "")), str(body.get("password", "")))
+                return JSONResponse({"ok": True, "token": token, "profile": profile})
+            except AuthenticationError as exc:
+                return JSONResponse({"ok": False, "error": str(exc)}, status_code=401)
+            except (ValidationError, AuthorizationError) as exc:
+                return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+            except Exception:
+                return JSONResponse({"ok": False, "error": "Invalid setup request"}, status_code=400)
+
+        @app.post("/api/profiles/login")
+        async def profile_login(req: Request):
+            try:
+                body = await req.json()
+                token, profile = self._identity.login(
+                    str(body.get("username", "")), str(body.get("password", "")))
+                return JSONResponse({"ok": True, "token": token, "profile": profile})
+            except AuthenticationError:
+                return JSONResponse({"ok": False, "error": "Invalid username or password"},
+                                     status_code=401)
+            except Exception:
+                return JSONResponse({"ok": False, "error": "Invalid login request"},
+                                     status_code=400)
+
+        @app.get("/api/profiles/me")
+        async def profile_me(req: Request):
+            profile, _ = _profile_actor(req)
+            if not profile:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            return JSONResponse({"profile": profile})
+
+        @app.post("/api/profiles/logout")
+        async def profile_logout(req: Request):
+            profile, token = _profile_actor(req)
+            if not profile:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            self._identity.logout(token)
+            return JSONResponse({"ok": True})
+
+        @app.get("/api/profiles")
+        async def profile_list(req: Request):
+            actor, _ = _profile_actor(req)
+            if not actor:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            try:
+                return JSONResponse({"profiles": self._identity.list_profiles(actor)})
+            except AuthorizationError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=403)
+
+        @app.post("/api/profiles")
+        async def profile_create(req: Request):
+            actor, _ = _profile_actor(req)
+            if not actor:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            try:
+                body = await req.json()
+                profile = self._identity.create_profile(
+                    actor, str(body.get("username", "")),
+                    str(body.get("password", "")), str(body.get("display_name", "")))
+                return JSONResponse({"ok": True, "profile": profile}, status_code=201)
+            except AuthorizationError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=403)
+            except ValidationError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=400)
+            except Exception:
+                return JSONResponse({"error": "Username may already exist"}, status_code=409)
+
+        @app.patch("/api/profiles/{profile_id}/active")
+        async def profile_set_active(profile_id: str, req: Request):
+            actor, _ = _profile_actor(req)
+            if not actor:
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            try:
+                body = await req.json()
+                self._identity.set_profile_active(actor, profile_id, bool(body.get("active")))
+                return JSONResponse({"ok": True})
+            except AuthorizationError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=403)
+            except ValidationError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=404)
+
+                @app.get("/login", response_class=HTMLResponse)
         async def login_page():
             return HTMLResponse(self._login_html)
 
